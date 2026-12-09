@@ -459,6 +459,7 @@ public:
 		return a;
 	}
 
+
 	template<BufferStreamPODType T>
 	static constexpr void swap_endian(T* t) {
 #if defined(__cpp_lib_byteswap) && __cpp_lib_byteswap >= 202110L // C++23
@@ -474,4 +475,13 @@ public:
 #endif
 	}
 };
+
+// Template specializations
+template<>
+inline std::string buffer_reader::read<std::string>() {
+	std::string out{};
+	this->read(out, true);
+	return out;
+}
+
 }
