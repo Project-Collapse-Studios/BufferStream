@@ -3,6 +3,7 @@
 #include "buffer_interface.h"
 #include <filesystem>
 #include <fstream>
+#include <cassert>
 
 namespace BufferStream {
 
