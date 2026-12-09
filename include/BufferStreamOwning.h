@@ -35,6 +35,10 @@ public:
     explicit BufferStreamOwning(T& buffer)
             : BufferStreamOwning(buffer.data(), buffer.size() * sizeof(typename T::value_type)) {}
 
+    template<BufferStreamNonResizableContiguousContainerConst T>
+    explicit BufferStreamOwning(T& buffer)
+            : BufferStreamOwning(buffer.data(), buffer.size() * sizeof(typename T::value_type)) {}
+
     /// For buffers that are possibly non contigous.
     template<BufferStreamPossiblyNonContiguousResizableContainer T>
     explicit BufferStreamOwning(T& buffer) requires BufferStreamPODType<typename T::value_type>:

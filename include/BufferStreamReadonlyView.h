@@ -31,6 +31,10 @@ public:
     explicit BufferStreamReadonlyView(T& buffer)
             : BufferStreamReadonlyView(buffer.data(), buffer.size() * sizeof(typename T::value_type)) {}
 
+    template<BufferStreamNonResizableContiguousContainerConst T>
+    explicit BufferStreamReadonlyView(T& buffer)
+            : BufferStreamReadonlyView(buffer.data(), buffer.size() * sizeof(typename T::value_type)) {}
+
 
     /// Create by passing a ResizableContigousContainer (such as std::vector for example)
     /// @param buffer - The container
