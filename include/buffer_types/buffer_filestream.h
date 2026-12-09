@@ -133,7 +133,7 @@ public:
 
     /// Moves the pointer to the specified offset.
     buffer_filestream& seek(std::uint64_t offset) override {
-        if (this->useExceptions && offset > static_cast<std::uint64_t>(file.tellg())) {
+        if (this->useExceptions && offset > this->file_size) {
             throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
         }
         this->file.seekp(offset);
