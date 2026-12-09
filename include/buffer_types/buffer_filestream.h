@@ -22,6 +22,11 @@ protected:
     std::ios::openmode openMode;
     std::uint64_t file_size;
 
+    // used for caching
+    bool cached = false;
+    std::byte* cached_buff = nullptr;
+    std::uint64_t cursor = 0;
+
 
     buffer_filestream(const std::filesystem::path& path, int options) {
         if (std::error_code ec; (options & OPT_CREATE_IF_NONEXISTENT && !std::filesystem::exists(path, ec)) || ec) {
@@ -51,10 +56,19 @@ protected:
     }
 
     ~buffer_filestream() override {
+        if (cached) {
+            delete [] this->cached_buff;
+        }
+
         this->file.close();
     }
 
     buffer_filestream& read_from_buffer(std::byte* obj, const std::uint64_t size) override {
+        if (this->cached) {
+            std::memcpy(obj, this->cached_buff + this->cursor, size);
+            this->cursor += size;
+            return *this;
+        }
 
         file.read(reinterpret_cast<char*>(obj), size);
         //file.seekp(file.tellg()); // Enforce cursor parity.
@@ -63,7 +77,7 @@ protected:
     }
 
     [[nodiscard]] bool test_read(std::uint64_t size) override {
-        return !(this->useExceptions && static_cast<std::uint64_t>(file.tellg()) + size > this->file_size);
+        return !(this->useExceptions && this->tell() + size > this->file_size);
     }
 
     [[nodiscard]] bool test_write(std::uint64_t) override {
@@ -90,12 +104,27 @@ public:
         return static_cast<bool>(this->file);
     }
 
+    /// Cache the contents of the file into memory. This greatly increases read speeds, at the cost of memory as the file will be dumped into it.
+    void cache() {
+        assert((this->openMode & std::ios::out) == 0 && "Caching can be performed only on read-only files!");
+
+        auto p = this->tell();
+        this->seek(0);
+        this->cached_buff = new std::byte[this->file_size];
+        this->read_from_buffer(this->cached_buff, this->file_size);
+        this->seek(p);
+        this->cached = true;
+    }
+
     /// Return the size of the buffer in bytes.
     [[nodiscard]] std::uint64_t size() const override {
         return this->file_size;
     };
 
     [[nodiscard]] std::uint64_t tell() const override {
+        if (this->cached) {
+            return this->cursor;
+        }
         return this->file.tellg();
     }
 
@@ -103,22 +132,40 @@ public:
     /// @param offset The offset from the start/current/end
     /// @param offsetFrom Where the offset is applied from: start / current / end. If "end" is selected, the offset will be applied in the reverse direction.
     buffer_filestream& seek(std::int64_t offset, std::ios::seekdir offsetFrom) override {
-        std::uint64_t cur_pos = this->file.tellg();
+        std::uint64_t cur_pos = 0;
+        if (cached) {
+            cur_pos = this->cursor;
+        } else {
+            cur_pos = this->file.tellg();
+        }
+        //std::uint64_t cur_pos = this->file.tellg();
         switch (offsetFrom) {
             /// ERROR CHECKING
             case std::ios::beg:
                 if (this->useExceptions && (std::cmp_greater(offset, cur_pos) || offset < 0)) {
                     throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
                 }
+                if (this->cached) {
+                    this->cursor = offset;
+                    return *this;
+                }
                 break;
             case std::ios::cur:
                 if (this->useExceptions && (std::cmp_greater(cur_pos + offset, this->file_size) || static_cast<int64_t>(cur_pos) + offset < 0)) {
                     throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
                 }
+                if (this->cached) {
+                    this->cursor += offset;
+                    return *this;
+                }
                 break;
             case std::ios::end:
                 if (this->useExceptions && (std::cmp_greater(offset, cur_pos) || offset < 0)) {
                     throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
+                }
+                if (this->cached) {
+                    this->cursor = this->file_size - offset;
+                    return *this;
                 }
                 break;
             default:
@@ -135,6 +182,11 @@ public:
     buffer_filestream& seek(std::uint64_t offset) override {
         if (this->useExceptions && offset > this->file_size) {
             throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
+        }
+
+        if (cached) {
+            this->cursor = offset;
+            return *this;
         }
         this->file.seekp(offset);
         //this->file.seekg(offset);
