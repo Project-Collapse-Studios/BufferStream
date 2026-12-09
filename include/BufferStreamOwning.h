@@ -17,7 +17,7 @@ public:
     /// @param bufferLen_ Length of the internal data in terms of T. Pass 0 to create an empty buffer, or alternatively you can use the default constructor.
     template<BufferStreamPODType T>
     BufferStreamOwning(T* buffer, std::uint64_t bufferLen_):
-            basic_buffer_data_owner(reinterpret_cast<std::byte*>(buffer), sizeof(T) * bufferLen_) {}
+            basic_buffer_data_owner(reinterpret_cast<const std::byte*>(buffer), sizeof(T) * bufferLen_) {}
 
     /// Create a new empty buffer.
     BufferStreamOwning(): basic_buffer_data_owner(nullptr, 0) {}
