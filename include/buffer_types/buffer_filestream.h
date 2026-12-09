@@ -85,6 +85,11 @@ protected:
     }
 
 public:
+    /// Checks if the underlaying filestream doesn't have any errors.
+    operator bool() const {
+        return static_cast<bool>(this->file);
+    }
+
     /// Return the size of the buffer in bytes.
     [[nodiscard]] std::uint64_t size() const override {
         return this->file_size;
