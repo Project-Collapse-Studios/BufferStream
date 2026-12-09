@@ -6,6 +6,7 @@
 
 namespace BufferStream {
 /// Implements a buffer view, basically a window onto data that resides elsewhere.
+template<bool const_buffer = false>
 class basic_buffer_view : virtual public buffer_interface {
 
 public:
@@ -18,7 +19,9 @@ public:
     using ResizeCallback = std::function<std::byte*(basic_buffer_view* stream, std::uint64_t newLen)>;
 
 protected:
-    std::byte* buffer;
+    using buff_type = std::conditional_t<const_buffer, const std::byte*, std::byte*>;
+
+    buff_type buffer;
     std::uint64_t bufferLen;
     std::uint64_t bufferPos;
     ResizeCallback resize_callback;
@@ -28,7 +31,7 @@ protected:
     /// @param buffer Pointer to the data.
     /// @param bufferLen Length of the data.
     /// @param resize_callback_ When writing and trying to resize, this callback gets used. It should return a pointer to the new location of data with the size of newLen.
-    basic_buffer_view(std::byte* buffer, std::uint64_t bufferLen, ResizeCallback resize_callback_):
+    basic_buffer_view(buff_type buffer, std::uint64_t bufferLen, ResizeCallback resize_callback_):
         buffer(buffer),
         bufferLen(bufferLen),
         bufferPos(0),
@@ -52,11 +55,12 @@ protected:
     /// @param obj The bytes to write
     /// @param size Size of obj, how many bytes to write
     buffer_interface& write_into_buffer(const std::byte* obj, std::uint64_t size) override {
+        if constexpr(!const_buffer) {
+            std::memcpy(this->buffer + this->bufferPos, obj, size);
+            this->bufferPos += size;
+        }
 
-        std::memcpy(this->buffer + this->bufferPos, obj, size);
-        this->bufferPos += size;
-
-        return static_cast<buffer_interface&>(*this);;
+        return static_cast<buffer_interface&>(*this);
     }
 
     [[nodiscard]] bool test_read(std::uint64_t size) override {
@@ -64,7 +68,11 @@ protected:
     }
 
     [[nodiscard]] bool test_write(std::uint64_t size) override {
-        return !(this->bufferPos + size > this->bufferLen && !this->resize_buffer(this->bufferPos + size) && this->useExceptions);
+        if constexpr(const_buffer) {
+            return false;
+        } else {
+            return !(this->bufferPos + size > this->bufferLen && !this->resize_buffer(this->bufferPos + size) && this->useExceptions);
+        }
     }
 
     /// Attempt to resize the buffer.

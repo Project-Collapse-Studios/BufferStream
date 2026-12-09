@@ -9,15 +9,15 @@
 
 namespace BufferStream {
 /// This buffer is a reader that views external data and treats it as a stream.
-class BufferStreamReadonlyView : public buffer_reader, public basic_buffer_view {
+class BufferStreamReadonlyView : public buffer_reader, public basic_buffer_view<true> {
 
 public:
     /// Create by passing a pointer to raw data.
     /// @param buffer The underlaying data that we'll be reading from.
     /// @param bufferLen_ The length of that buffer (in terms of T)
     template<BufferStreamPODType T>
-    BufferStreamReadonlyView(T* buffer, std::uint64_t bufferLen_):
-        basic_buffer_view(reinterpret_cast<std::byte*>(buffer), sizeof(T) * bufferLen_, ResizeCallback{nullptr}) {}
+    BufferStreamReadonlyView(const T* buffer, std::uint64_t bufferLen_):
+        basic_buffer_view(reinterpret_cast<const std::byte*>(buffer), sizeof(T) * bufferLen_, ResizeCallback{nullptr}) {}
 
     template<BufferStreamPODType T, std::uint64_t N>
     explicit BufferStreamReadonlyView(T(&buffer)[N])

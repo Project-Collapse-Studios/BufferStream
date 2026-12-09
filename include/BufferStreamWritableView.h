@@ -7,7 +7,7 @@
 #include "buffer_types/basic_buffer_view.h"
 #include "func/buffer_writer.h"
 namespace  BufferStream {
-class BufferStreamWritableView : public buffer_writer, public basic_buffer_view {
+class BufferStreamWritableView : public buffer_writer, public basic_buffer_view<false> {
 public:
     /// Create by passing a pointer to a data structure.
     /// @tparam T The type of the data buffer references, no need to specify manually.

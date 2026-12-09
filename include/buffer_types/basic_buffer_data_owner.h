@@ -7,7 +7,7 @@
 namespace BufferStream {
 /// This class is a branch of the basic_buffer_view, that owns the data it accesses.
 /// What this means is that on creation it will copy the data from the constructor, and it will manage it itself without a resize callback.
-class basic_buffer_data_owner : public basic_buffer_view {
+class basic_buffer_data_owner : public basic_buffer_view<false> {
 
 
 protected:
