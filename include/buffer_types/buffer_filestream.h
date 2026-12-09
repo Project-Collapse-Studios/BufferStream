@@ -57,7 +57,7 @@ protected:
     buffer_filestream& read_from_buffer(std::byte* obj, const std::uint64_t size) override {
 
         file.read(reinterpret_cast<char*>(obj), size);
-        file.seekp(file.tellg()); // Enforce cursor parity.
+        //file.seekp(file.tellg()); // Enforce cursor parity.
 
         return *this;
     }
@@ -76,7 +76,7 @@ protected:
 
         file.write(reinterpret_cast<const char*>(obj), size);
         this->file_size += size;
-        file.seekg(file.tellp()); // Enforce cursor parity.
+        //file.seekg(file.tellp()); // Enforce cursor parity.
         return *this;
     }
 
@@ -112,7 +112,7 @@ public:
                 }
                 break;
             case std::ios::cur:
-                if (this->useExceptions && (std::cmp_greater(cur_pos + offset, cur_pos) || static_cast<int64_t>(cur_pos) + offset < 0)) {
+                if (this->useExceptions && (std::cmp_greater(cur_pos + offset, this->file_size) || static_cast<int64_t>(cur_pos) + offset < 0)) {
                     throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
                 }
                 break;
@@ -127,7 +127,7 @@ public:
 
 
         this->file.seekg(offset, offsetFrom);
-        this->file.seekp(offset, offsetFrom);
+        //this->file.seekp(offset, offsetFrom);
         return *this;
     }
 
@@ -137,7 +137,7 @@ public:
             throw std::overflow_error{BUFFERSTREAM_OVERFLOW_READ_ERROR_MESSAGE};
         }
         this->file.seekp(offset);
-        this->file.seekg(offset);
+        //this->file.seekg(offset);
 
         return *this;
     }
